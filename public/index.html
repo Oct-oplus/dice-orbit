@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#09081b" />
+  <meta name="color-scheme" content="dark" />
+  <title>Dice Orbit — Circular Tug-of-War Game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <!-- Telegram HTML5 Games + WebApp SDKs (safe no-op when opened in regular browsers) -->
+  <script src="https://telegram.org/js/games.js"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- SVG Fractal Noise Filter for Risograph Grain Texture -->
+  <svg class="svg-filters" aria-hidden="true">
+    <defs>
+      <filter id="riso-grain" x="0%" y="0%" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" stitchTiles="stitch" result="noise" />
+        <feColorMatrix type="saturate" values="0" in="noise" result="grayNoise" />
+        <feComponentTransfer in="grayNoise" result="softNoise">
+          <feFuncA type="linear" slope="0.16" />
+        </feComponentTransfer>
+      </filter>
+    </defs>
+  </svg>
+
+  <main class="app-shell">
+    <section class="stage" id="gameStage" data-turn="1">
+      <!-- Ambient Bioluminescent Glows (Pure radial-gradients for iOS Safari compatibility) -->
+      <div class="stage__glow stage__glow--p1"></div>
+      <div class="stage__glow stage__glow--p2"></div>
+      <div class="stage__floor-glow"></div>
+      <canvas class="stage__particles" id="particleCanvas"></canvas>
+      <div class="stage__grain"></div>
+
+      <!-- Minimalist Editorial Accents -->
+      <div class="editorial-bl" aria-hidden="true">
+        <span class="editorial-bar"></span>
+        <span>DICE</span>
+        <span>ORBIT</span>
+      </div>
+      <div class="editorial-vertical" id="verticalSteps" aria-hidden="true">12 · 06</div>
+      <div class="editorial-br" aria-hidden="true">
+        <span class="swatch swatch--1"></span>
+        <span class="swatch swatch--2"></span>
+        <span class="swatch swatch--3"></span>
+      </div>
+
+      <!-- Floating Bioluminescent Butterflies -->
+      <div class="butterfly butterfly--1" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none">
+          <path d="M16 17C12 9 4 7 4 13C4 18 11 19 16 17Z" fill="currentColor" opacity="0.9"/>
+          <path d="M16 17C20 9 28 7 28 13C28 18 21 19 16 17Z" fill="currentColor" opacity="0.9"/>
+          <path d="M16 18C12 20 8 25 11 26C14 27 16 22 16 18Z" fill="currentColor" opacity="0.65"/>
+          <path d="M16 18C20 20 24 25 21 26C18 27 16 22 16 18Z" fill="currentColor" opacity="0.65"/>
+        </svg>
+      </div>
+      <div class="butterfly butterfly--2" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none">
+          <path d="M16 17C12 9 4 7 4 13C4 18 11 19 16 17Z" fill="currentColor" opacity="0.85"/>
+          <path d="M16 17C20 9 28 7 28 13C28 18 21 19 16 17Z" fill="currentColor" opacity="0.85"/>
+        </svg>
+      </div>
+
+      <!-- Top Bar: Score, Streak & SVG Controls -->
+      <header class="top-hud">
+        <div class="score-pill" title="Current streak score">
+          <span class="score-pill__item">
+            <span class="score-pill__label">SCORE</span>
+            <strong class="score-pill__val" id="sessionScoreEl">0</strong>
+          </span>
+          <span class="score-pill__divider"></span>
+          <span class="score-pill__item">
+            <span class="score-pill__label">STREAK</span>
+            <strong class="score-pill__val score-pill__val--streak" id="streakEl">0</strong>
+            <svg class="inline-icon inline-icon--flame" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 2.5C12.8 6 16.5 7.8 16.5 12.2C16.5 15.2 14.5 17.5 12 17.5C9.5 17.5 7.5 15.2 7.5 12.2C7.5 10.6 8.2 9.1 9.1 8C9 9.5 9.8 10.5 10.7 10.8C10.1 8.5 10.7 5.2 12 2.5Z" fill="currentColor"/>
+              <path d="M12 12.2C12.6 13.4 13.8 14.3 13.8 15.7C13.8 16.7 13 17.5 12 17.5C11 17.5 10.2 16.7 10.2 15.7C10.2 14.5 11.2 13.4 12 12.2Z" fill="#fff" opacity="0.75"/>
+            </svg>
+          </span>
+        </div>
+
+        <div class="top-actions">
+          <button class="icon-btn" id="soundToggleBtn" type="button" aria-label="Toggle sound" title="Toggle sound">
+            <svg class="svg-icon icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            <svg class="svg-icon icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <line x1="22" y1="9" x2="16" y2="15"></line>
+              <line x1="16" y1="9" x2="22" y2="15"></line>
+            </svg>
+          </button>
+          <button class="icon-btn" id="resetBtn" type="button" aria-label="Reset round" title="Reset round">
+            <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+              <path d="M3 3v5h5"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Web Mode Switcher (Hidden automatically when opened inside Telegram) -->
+      <div class="mode-switcher" id="modeSwitcher" role="tablist" aria-label="Game mode">
+        <button class="mode-pill is-active" id="modeBotBtn" type="button" role="tab" aria-selected="true">vs Bot</button>
+        <button class="mode-pill" id="modeFriendBtn" type="button" role="tab" aria-selected="false">2 Players</button>
+      </div>
+
+      <!-- Players HUD -->
+      <div class="hud-players">
+        <div class="player-card player-card--p1 is-active" id="cardP1">
+          <div class="player-card__avatar">
+            <svg class="avatar-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="8" r="4"></circle>
+              <path d="M5 20c0-3.8 3.1-6.5 7-6.5s7 2.7 7 6.5"></path>
+            </svg>
+          </div>
+          <div class="player-card__info">
+            <div class="player-card__name"><span id="playerNameText">You</span> <span class="dir-tag">CW ↻</span></div>
+            <div class="player-card__meta" id="p1Meta">6 steps left</div>
+          </div>
+          <div class="player-card__score" id="p1Wins">0</div>
+        </div>
+
+        <div class="player-card player-card--p2" id="cardP2">
+          <div class="player-card__score" id="p2Wins">0</div>
+          <div class="player-card__info player-card__info--right">
+            <div class="player-card__name"><span class="dir-tag">↺ CCW</span> <span id="p2NameText">Bot</span></div>
+            <div class="player-card__meta" id="p2Meta">6 steps left</div>
+          </div>
+          <div class="player-card__avatar">
+            <svg class="avatar-svg" id="p2AvatarIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="3" x2="12" y2="6"></line>
+              <circle cx="12" cy="2.5" r="1" fill="currentColor"></circle>
+              <rect x="4" y="6" width="16" height="13" rx="4"></rect>
+              <circle cx="9.2" cy="12" r="1.2" fill="currentColor" stroke="none"></circle>
+              <circle cx="14.8" cy="12" r="1.2" fill="currentColor" stroke="none"></circle>
+              <path d="M9.5 15.5h5"></path>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Circular Orbital Track -->
+      <div class="board-wrap">
+        <div class="board" id="board">
+          <svg class="board__track-svg" viewBox="0 0 360 360" aria-hidden="true">
+            <defs>
+              <linearGradient id="trackGradRight" x1="50%" y1="0%" x2="50%" y2="100%">
+                <stop offset="0%" stop-color="var(--p1-color)" stop-opacity="0.15" />
+                <stop offset="50%" stop-color="var(--p1-color)" stop-opacity="0.72" />
+                <stop offset="100%" stop-color="var(--finish-color)" stop-opacity="0.88" />
+              </linearGradient>
+              <linearGradient id="trackGradLeft" x1="50%" y1="0%" x2="50%" y2="100%">
+                <stop offset="0%" stop-color="var(--p2-color)" stop-opacity="0.15" />
+                <stop offset="50%" stop-color="var(--p2-color)" stop-opacity="0.72" />
+                <stop offset="100%" stop-color="var(--finish-color)" stop-opacity="0.88" />
+              </linearGradient>
+            </defs>
+            <circle cx="180" cy="180" r="142" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1" stroke-dasharray="3 6" />
+            <path d="M 180 42 A 138 138 0 0 1 180 318" fill="none" stroke="url(#trackGradRight)" stroke-width="2.5" stroke-linecap="round" class="track-arc track-arc--p1" />
+            <path d="M 180 42 A 138 138 0 0 0 180 318" fill="none" stroke="url(#trackGradLeft)" stroke-width="2.5" stroke-linecap="round" class="track-arc track-arc--p2" />
+          </svg>
+
+          <!-- 12 Circular Nodes injected by app.js -->
+          <div class="board__nodes" id="boardNodes"></div>
+
+          <!-- Moving Glowing Orb -->
+          <div class="token" id="gameToken" aria-label="Glowing orb piece">
+            <div class="token__aura"></div>
+            <div class="token__orb-wrap">
+              <div class="token__orb-core"></div>
+              <div class="token__orb-shine"></div>
+            </div>
+          </div>
+
+          <!-- Center Interactive Dice -->
+          <button class="dice-hub" id="diceBtn" type="button" aria-label="Roll dice">
+            <div class="dice-face" id="diceFace" data-value="3">
+              <span class="pip pip-1"></span>
+              <span class="pip pip-2"></span>
+              <span class="pip pip-3"></span>
+              <span class="pip pip-4"></span>
+              <span class="pip pip-5"></span>
+              <span class="pip pip-6"></span>
+              <span class="pip pip-7"></span>
+              <span class="pip pip-8"></span>
+              <span class="pip pip-9"></span>
+            </div>
+            <span class="dice-hub__hint" id="diceHint">Tap to Roll</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Status Bar -->
+      <div class="status-bar" id="statusBar" role="status" aria-live="polite">
+        <span class="status-bar__dot" id="statusDot"></span>
+        <span class="status-bar__text" id="statusText">Your turn — tap the dice to advance clockwise ↻</span>
+      </div>
+
+      <!-- Round Result Modal -->
+      <div class="modal-backdrop" id="resultModal" aria-hidden="true">
+        <div class="modal-card">
+          <div class="modal-badge" id="modalBadge">ROUND COMPLETE</div>
+          <h2 class="modal-title" id="modalTitle">You Won!</h2>
+          <p class="modal-sub" id="modalSub">Reached Finish in 5 rolls</p>
+
+          <div class="score-breakdown" id="scoreBreakdown"></div>
+          <div class="sync-badge" id="syncBadge"></div>
+
+          <div class="modal-actions">
+            <button class="btn-primary" id="playAgainBtn" type="button">Next Round (Keep Streak)</button>
+            <button class="btn-secondary" id="shareScoreBtn" type="button">Share Score in Telegram</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

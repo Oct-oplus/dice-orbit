@@ -1,0 +1,23 @@
+{
+  "name": "dice-orbit",
+  "version": "1.0.0",
+  "description": "Dice Orbit — A bioluminescent circular tug-of-war dice game for the Web and Telegram with serverless HMAC-signed leaderboards.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "game",
+    "telegram-game",
+    "html5-game",
+    "canvas",
+    "vanilla-js",
+    "vercel-serverless",
+    "nodejs"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  }
+}
